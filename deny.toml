@@ -1,3 +1,8 @@
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained; no known vulnerability. Only pulled in by the optional board-info git dependency (upstream bmcd)" },
+]
+
 [licenses]
 allow = [
     "MIT",
