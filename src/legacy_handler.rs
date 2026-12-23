@@ -64,13 +64,28 @@ impl LegacyHandler {
             .https_only(true);
 
         #[cfg(feature = "rustls")]
-        if ignore_pinning {
-            eprintln!("Warning: certificate pinning disabled, the BMC's identity is not verified");
-        } else if let Some(config) = crate::tls::pinned_client_config(host)? {
-            return Ok(builder.tls_backend_preconfigured(config).build()?);
+        if !ignore_pinning {
+            match crate::tls::pinned_client_config(host)? {
+                Some(config) => return Ok(builder.tls_backend_preconfigured(config).build()?),
+                None => anyhow::bail!(
+                    "No local data directory to store the BMC's pinned certificate, so its \
+                     identity cannot be verified. Pass --ignore-certificate-pinning to connect \
+                     anyway at your own risk"
+                ),
+            }
         }
 
-        // The BMC certificate is self-signed. Without a place to pin it, accept any.
+        #[cfg(not(feature = "rustls"))]
+        if !ignore_pinning {
+            anyhow::bail!(
+                "This build has no certificate pinning (built without the rustls feature), so \
+                 the BMC's identity cannot be verified. Pass --ignore-certificate-pinning to \
+                 connect anyway at your own risk"
+            );
+        }
+
+        // The BMC certificate is self-signed; accept any, as the user asked.
+        eprintln!("Warning: certificate pinning disabled, the BMC's identity is not verified");
         Ok(builder.danger_accept_invalid_certs(true).build()?)
     }
 
