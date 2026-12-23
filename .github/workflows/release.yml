@@ -13,9 +13,6 @@ jobs:
       matrix:
         target:
           - aarch64-unknown-linux-gnu
-          - aarch64-apple-darwin
-          - x86_64-apple-darwin
-          - x86_64-pc-windows-msvc
           - x86_64-unknown-linux-gnu
         include:
           - target: x86_64-unknown-linux-gnu
@@ -23,12 +20,6 @@ jobs:
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-22.04
             cross: true
-          - target: aarch64-apple-darwin
-            os: macos-15
-          - target: x86_64-apple-darwin
-            os: macos-15
-          - target: x86_64-pc-windows-msvc
-            os: windows-2022
 
     runs-on: ${{ matrix.os }}
     steps:
@@ -51,8 +42,7 @@ jobs:
         shell: bash
         run: ${{ matrix.cross && 'cross' || 'cargo' }} build --release --locked --target=${{ matrix.target }}
 
-      - name: Create Unix Archive
-        if: ${{ !contains(matrix.target, 'windows') }}
+      - name: Create Archive
         env:
           TARGET: ${{ matrix.target }}
           srcdir: .
@@ -64,19 +54,10 @@ jobs:
 
       - name: Upload Archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !contains(matrix.target, 'windows') }}
         with:
           name: ${{ matrix.target }}
           path: |
             tpi-${{ matrix.target }}.tar.gz
-
-      - name: Upload Archive (Win)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ contains(matrix.target, 'windows') }}
-        with:
-          name: ${{ matrix.target }}
-          path: |
-            target/${{ matrix.target }}/release/tpi.exe
 
   debian-packages:
     runs-on: ubuntu-latest
